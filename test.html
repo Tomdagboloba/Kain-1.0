@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>KAIN 1.0 - Test Interface</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; background: #f0f2f5; }
+        .container { max-width: 900px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .endpoint { background: #f8f9fa; padding: 20px; margin: 20px 0; border-radius: 8px; border-left: 4px solid #007bff; }
+        button { background: #007bff; color: white; border: none; padding: 12px 20px; cursor: pointer; border-radius: 5px; font-size: 14px; margin: 5px; }
+        button:hover { background: #0056b3; }
+        button:disabled { background: #6c757d; cursor: not-allowed; }
+        .result { background: #e9ecef; padding: 15px; margin-top: 10px; border-radius: 5px; white-space: pre-wrap; font-family: monospace; font-size: 12px; max-height: 300px; overflow-y: auto; }
+        .status { padding: 5px 10px; border-radius: 3px; font-size: 12px; margin-left: 10px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        h1 { color: #333; border-bottom: 2px solid #007bff; padding-bottom: 10px; }
+        .project-info { background: #fff3cd; padding: 10px; border-radius: 5px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1> KAIN 1.0 - Interface de Test Complet</h1>
+        
+        <div class="endpoint">
+            <h3> 1. Analyser un projet frontend</h3>
+            <p>Simule l'analyse d'un projet React/Vue/Angular</p>
+            <button onclick="analyzeFrontend('react')">Analyser projet React</button>
+            <button onclick="analyzeFrontend('vue')">Analyser projet Vue</button>
+            <button onclick="analyzeFrontend('angular')">Analyser projet Angular</button>
+            <div id="analyzeResult" class="result"></div>
+        </div>
+
+        <div class="endpoint">
+            <h3> 2. Générer un backend</h3>
+            <p>Génère un backend complet basé sur l'analyse</p>
+            <button id="generateBtn" onclick="generateBackend()" disabled>Générer backend</button>
+            <div id="projectInfo" class="project-info" style="display: none;">
+                Projet actuel: <strong id="currentProjectId">-</strong>
+            </div>
+            <div id="generateResult" class="result"></div>
+        </div>
+
+        <div class="endpoint">
+            <h3> 3. Vérifier statut du projet</h3>
+            <button id="statusBtn" onclick="checkProjectStatus()" disabled>Vérifier statut</button>
+            <div id="statusResult" class="result"></div>
+        </div>
+
+        <div class="endpoint">
+            <h3> 4. Déployer le projet</h3>
+            <button id="deployBtn" onclick="deployProject()" disabled>Déployer projet</button>
+            <div id="deployResult" class="result"></div>
+        </div>
+
+        <div class="endpoint">
+            <h3> 5. Santé du système</h3>
+            <button onclick="checkHealth()">Health Check</button>
+            <div id="healthResult" class="result"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5001/api/v1';
+        let currentProjectId = null;
+
+        function updateButtons() {
+            document.getElementById('generateBtn').disabled = !currentProjectId;
+            document.getElementById('statusBtn').disabled = !currentProjectId;
+            document.getElementById('deployBtn').disabled = !currentProjectId;
+            
+            if (currentProjectId) {
+                document.getElementById('projectInfo').style.display = 'block';
+                document.getElementById('currentProjectId').textContent = currentProjectId;
+            }
+        }
+
+        async function analyzeFrontend(framework) {
+            try {
+                showStatus('analyzeResult', ' Analyse en cours...', 'info');
+                
+                const response = await fetch(`${API_BASE}/analyze`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        project_source: `projet_${framework}_exemple`,
+                        project_type: framework
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    currentProjectId = data.project_id;
+                    updateButtons();
+                    showStatus('analyzeResult', JSON.stringify(data, null, 2), 'success');
+                } else {
+                    showStatus('analyzeResult', JSON.stringify(data, null, 2), 'error');
+                }
+            } catch (error) {
+                showStatus('analyzeResult', ' Erreur: ' + error, 'error');
+            }
+        }
+
+        async function generateBackend() {
+            try {
+                showStatus('generateResult', ' Génération du backend...', 'info');
+                
+                const response = await fetch(`${API_BASE}/generate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        project_id: currentProjectId,
+                        backend_type: "nodejs"
+                    })
+                });
+                
+                const data = await response.json();
+                showStatus('generateResult', JSON.stringify(data, null, 2), data.status === 'success' ? 'success' : 'error');
+            } catch (error) {
+                showStatus('generateResult', ' Erreur: ' + error, 'error');
+            }
+        }
+
+        async function checkProjectStatus() {
+            try {
+                const response = await fetch(`${API_BASE}/project/${currentProjectId}`);
+                const data = await response.json();
+                showStatus('statusResult', JSON.stringify(data, null, 2), 'success');
+            } catch (error) {
+                showStatus('statusResult', ' Erreur: ' + error, 'error');
+            }
+        }
+
+        async function deployProject() {
+            try {
+                showStatus('deployResult', ' Déploiement en cours...', 'info');
+                
+                const response = await fetch(`${API_BASE}/deploy/${currentProjectId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        platform: "docker",
+                        environment: "production"
+                    })
+                });
+                
+                const data = await response.json();
+                showStatus('deployResult', JSON.stringify(data, null, 2), data.status === 'simulated_deployment' ? 'success' : 'error');
+            } catch (error) {
+                showStatus('deployResult', ' Erreur: ' + error, 'error');
+            }
+        }
+
+        async function checkHealth() {
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const data = await response.json();
+                showStatus('healthResult', JSON.stringify(data, null, 2), 'success');
+            } catch (error) {
+                showStatus('healthResult', ' Erreur: ' + error, 'error');
+            }
+        }
+
+        function showStatus(elementId, message, type) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.className = 'result ' + (type === 'success' ? 'success' : type === 'error' ? 'error' : '');
+        }
+    </script>
+</body>
+</html>

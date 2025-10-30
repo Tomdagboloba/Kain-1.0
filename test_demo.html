@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>KAIN 1.0 - Démo Live</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; background: #f0f2f5; }
+        .container { max-width: 1000px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .endpoint { background: #f8f9fa; padding: 20px; margin: 20px 0; border-radius: 8px; border-left: 4px solid #007bff; }
+        button { background: #007bff; color: white; border: none; padding: 12px 20px; cursor: pointer; border-radius: 5px; font-size: 14px; margin: 5px; }
+        button:hover { background: #0056b3; }
+        .result { background: #e9ecef; padding: 15px; margin-top: 10px; border-radius: 5px; white-space: pre-wrap; font-family: monospace; font-size: 12px; max-height: 300px; overflow-y: auto; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        h1 { color: #333; border-bottom: 2px solid #007bff; padding-bottom: 10px; }
+        .status { padding: 10px; border-radius: 5px; margin: 10px 0; }
+        .online { background: #d4edda; color: #155724; }
+        .offline { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1> KAIN 1.0 - Démonstration Live</h1>
+        
+        <div id="serverStatus" class="status">
+             Vérification du serveur...
+        </div>
+
+        <div class="endpoint">
+            <h3> Données Utilisateurs</h3>
+            <button onclick="testEndpoint('/api/users')">Liste des utilisateurs</button>
+            <button onclick="testEndpoint('/api/users/1')">Utilisateur #1</button>
+            <button onclick="testEndpoint('/api/users/2')">Utilisateur #2</button>
+            <div id="usersResult" class="result"></div>
+        </div>
+
+        <div class="endpoint">
+            <h3> Données Produits</h3>
+            <button onclick="testEndpoint('/api/products')">Tous les produits</button>
+            <button onclick="testEndpoint('/api/products?category=electronics')">Produits Électroniques</button>
+            <button onclick="testEndpoint('/api/products?category=audio')">Produits Audio</button>
+            <div id="productsResult" class="result"></div>
+        </div>
+
+        <div class="endpoint">
+            <h3> Commandes</h3>
+            <button onclick="testEndpoint('/api/orders')">Toutes les commandes</button>
+            <button onclick="testEndpoint('/api/orders/1')">Commande #1</button>
+            <div id="ordersResult" class="result"></div>
+        </div>
+
+        <div class="endpoint">
+            <h3> Authentification</h3>
+            <button onclick="testLogin()">Connexion (john@example.com)</button>
+            <button onclick="testRegister()">Inscription</button>
+            <div id="authResult" class="result"></div>
+        </div>
+
+        <div class="endpoint">
+            <h3> Santé du Système</h3>
+            <button onclick="testEndpoint('/health')">Health Check</button>
+            <button onclick="testEndpoint('/')">Page d'accueil</button>
+            <div id="systemResult" class="result"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5002';
+
+        // Vérifie si le serveur est en ligne
+        async function checkServerStatus() {
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const data = await response.json();
+                document.getElementById('serverStatus').innerHTML = ' <strong>Serveur en ligne</strong> - Backend KAIN 1.0 opérationnel';
+                document.getElementById('serverStatus').className = 'status online';
+            } catch (error) {
+                document.getElementById('serverStatus').innerHTML = ' <strong>Serveur hors ligne</strong> - Démarrez test_server.py';
+                document.getElementById('serverStatus').className = 'status offline';
+            }
+        }
+
+        async function testEndpoint(endpoint) {
+            try {
+                const response = await fetch(`${API_BASE}${endpoint}`);
+                const data = await response.json();
+                
+                // Affiche dans la section correspondante
+                const section = endpoint.includes('/users') ? 'usersResult' :
+                              endpoint.includes('/products') ? 'productsResult' :
+                              endpoint.includes('/orders') ? 'ordersResult' : 'systemResult';
+                
+                showResult(section, data, 'success');
+            } catch (error) {
+                showResult('systemResult', {error: error.toString()}, 'error');
+            }
+        }
+
+        async function testLogin() {
+            try {
+                const response = await fetch(`${API_BASE}/api/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: 'john@example.com',
+                        password: 'demo123'
+                    })
+                });
+                const data = await response.json();
+                showResult('authResult', data, data.success ? 'success' : 'error');
+            } catch (error) {
+                showResult('authResult', {error: error.toString()}, 'error');
+            }
+        }
+
+        async function testRegister() {
+            try {
+                const response = await fetch(`${API_BASE}/api/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: 'Nouvel Utilisateur',
+                        email: `user${Date.now()}@example.com`,
+                        password: 'demo123'
+                    })
+                });
+                const data = await response.json();
+                showResult('authResult', data, data.success ? 'success' : 'error');
+            } catch (error) {
+                showResult('authResult', {error: error.toString()}, 'error');
+            }
+        }
+
+        function showResult(elementId, data, type) {
+            const element = document.getElementById(elementId);
+            element.textContent = JSON.stringify(data, null, 2);
+            element.className = 'result ' + (type === 'success' ? 'success' : 'error');
+        }
+
+        // Vérifie le statut au chargement
+        checkServerStatus();
+        // Re-vérifie toutes les 10 secondes
+        setInterval(checkServerStatus, 10000);
+    </script>
+</body>
+</html>

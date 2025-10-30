@@ -1,0 +1,14 @@
+flask==2.3.3
+flask-cors==4.0.0
+python-dotenv==1.0.0
+requests==2.31.0
+jsonschema==4.19.0
+pyyaml==6.0.1
+gitpython==3.1.32
+# Packages optionnels - commentez ceux que vous ne voulez pas
+# docker==6.1.3
+# openai==0.28.1
+# pymongo==4.5.0
+# redis==5.0.1
+# celery==5.3.4
+# flower==2.0.1
